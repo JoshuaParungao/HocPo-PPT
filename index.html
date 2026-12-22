@@ -225,6 +225,38 @@
   .grid-num { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; }
   .grid-ttl { font-size: 13.5px; font-weight: 700; color: var(--ink); margin-top: 4px; }
 
+  /* Mobile & Tablet Responsive Layout */
+  @media (max-width: 960px) {
+    .slide { padding: 20px 18px 82px 18px; justify-content: flex-start; -webkit-overflow-scrolling: touch; }
+    .slide-top { flex-direction: column; gap: 8px; padding-bottom: 10px; margin-bottom: 14px; }
+    .slide-title { font-size: 21px; line-height: 1.2; }
+    .slide-sub { font-size: 13px; }
+    .slide-body { justify-content: flex-start !important; gap: 14px; flex: 0 0 auto; }
+    .split, .split-wide, .split-rev, .split-mobile, .grid-2, .grid-3 {
+      grid-template-columns: 1fr !important; gap: 12px !important;
+    }
+    .hero-title { font-size: 26px !important; line-height: 1.15; }
+    .hero-lead { font-size: 13.5px; }
+    .meta-strip { gap: 14px; }
+    .shot-img-wrap img { max-height: none; width: 100%; height: auto; }
+    .shot-mobile { max-width: 240px; }
+    .shot-mobile .shot-img-wrap img { max-height: 460px; }
+    .shot-cap { font-size: 11px; }
+    .card { padding: 14px 15px; }
+    .fb-checks { grid-template-columns: 1fr; }
+    table.clean-tbl { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .grid-overlay { padding: 20px 16px; }
+    .grid-list { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .controls { padding: 0 12px; height: 58px; }
+    #slideTitleBar, .ctrl-sep { display: none !important; }
+    .btn-desktop-only { display: none !important; }
+    .btn { padding: 8px 12px; font-size: 12.5px; }
+    #slideCounter { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  }
+
   /* Print / Export to PDF */
   @media print {
     html, body { overflow: visible !important; height: auto !important; background: #fff !important; }
@@ -1364,13 +1396,13 @@
 <div class="controls">
   <div class="ctrl-left">
     <span id="slideCounter">Slide 1 / 21</span>
-    <span style="color:#d1d5db;">|</span>
+    <span class="ctrl-sep" style="color:#d1d5db;">|</span>
     <span id="slideTitleBar" style="color:#6b7280; font-weight:500;">Executive Cover</span>
   </div>
   <div class="ctrl-right">
-    <button class="btn" onclick="toggleGrid()" title="Slide Overview (G)">Grid (G)</button>
-    <button class="btn" onclick="toggleFullscreen()" title="Fullscreen (F)">Fullscreen (F)</button>
-    <button class="btn" onclick="window.print()" title="Export to PDF">Print / PDF</button>
+    <button class="btn" onclick="toggleGrid()" title="Slide Overview (G)">Grid</button>
+    <button class="btn btn-desktop-only" onclick="toggleFullscreen()" title="Fullscreen (F)">Fullscreen (F)</button>
+    <button class="btn btn-desktop-only" onclick="window.print()" title="Export to PDF">Print / PDF</button>
     <button class="btn" onclick="prevSlide()">← Prev</button>
     <button class="btn btn-primary" onclick="nextSlide()">Next →</button>
   </div>
@@ -1414,12 +1446,36 @@
 
   function showSlide(i) {
     cur = Math.max(0, Math.min(slides.length - 1, i));
-    slides.forEach((s, idx) => s.classList.toggle('active', idx === cur));
+    slides.forEach((s, idx) => {
+      const active = idx === cur;
+      s.classList.toggle('active', active);
+      if (active) s.scrollTop = 0;
+    });
     counterEl.textContent = `Slide ${cur + 1} / ${slides.length}`;
     titleEl.textContent = slides[cur].dataset.title || '';
     progressEl.style.width = `${((cur + 1) / slides.length) * 100}%`;
     renderGrid();
   }
+
+  // Touch Swipe Left/Right for Mobile Phones
+  let touchStartX = 0, touchStartY = 0;
+  document.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (lightbox.classList.contains('open') || gridOverlay.classList.contains('open')) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!e.changedTouches || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) nextSlide();
+      else prevSlide();
+    }
+  }, { passive: true });
 
   function nextSlide() { showSlide(cur + 1); }
   function prevSlide() { showSlide(cur - 1); }
