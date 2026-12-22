@@ -1487,8 +1487,7 @@
       msg || '—',
       '',
       'Sent from Hoc Po Feeds HRIS Visual Presentation Deck (Ref: HRIS-PQ-2026-002)',
-    ].join('
-');
+    ].join('\n');
     return { senderName, senderEmail, msg, subject, body };
   }
 
@@ -1518,10 +1517,7 @@
         if (!fbForm.reportValidity()) return;
         const d = buildEmailContent();
         try {
-          await navigator.clipboard.writeText(`To: davensitsolutions@gmail.com
-Subject: ${d.subject}
-
-${d.body}`);
+          await navigator.clipboard.writeText(`To: davensitsolutions@gmail.com\nSubject: ${d.subject}\n\n${d.body}`);
           fbStatus.style.color = '#065f46';
           fbStatus.textContent = '✓ Copied! You can paste directly into Gmail, Outlook, or Viber.';
         } catch (_) {
