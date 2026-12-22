@@ -1281,7 +1281,7 @@
         <div style="display:flex; flex-direction:column; gap:12px;">
           <div class="card card-accent-blue">
             <h3>Direct Contact &amp; Client References</h3>
-            <p><strong>Joshua O. Parungao</strong><br/>Principal Systems Architect &amp; Lead Developer<br/>Email: <strong>davensitsolutions@gmail.com</strong><br/>Proposal Ref: <strong>HRIS-PQ-2026-002</strong></p>
+            <p><strong>Joshua O. Parungao</strong><br/>Principal Systems Architect &amp; Lead Developer<br/>Email: <strong><a href="mailto:davensitsolutions@gmail.com" style="color:#1d4ed8; text-decoration:none;">davensitsolutions@gmail.com</a></strong><br/>Mobile / Viber: <strong>0905-221-7707</strong><br/>Proposal Ref: <strong>HRIS-PQ-2026-002</strong></p>
             <ul class="clean" style="margin-top:4px;">
               <li><strong>4-Week Go-Live:</strong> Submit your requirements early so we hit full launch in 4 weeks.</li>
               <li><strong>+1 Month Live Perfection:</strong> Keep customizing &amp; adding features even while live — zero impact on operations or data.</li>
@@ -1301,8 +1301,8 @@
               <input class="fb-input" type="text" name="sender_name" required placeholder="e.g. Maria Cruz — HR / Finance / IT" />
             </div>
             <div>
-              <label class="fb-label">Email or Viber / Mobile (for reply)</label>
-              <input class="fb-input" type="text" name="sender_contact" placeholder="e.g. maria@hocpofeeds.com or 0917..." />
+              <label class="fb-label">Your Email *</label>
+              <input class="fb-input" type="email" name="sender_email" required placeholder="e.g. maria@hocpofeeds.com" />
             </div>
           </div>
 
@@ -1339,11 +1339,19 @@
             <textarea class="fb-input" name="message" rows="4" required placeholder="Type here anything you want customized, added, changed, or connected to your current system..."></textarea>
           </div>
 
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-            <span id="fbStatus" style="font-size:12.5px; font-weight:600; color:#4b5563;">Messages are delivered directly to Joshua O. Parungao.</span>
-            <button type="submit" id="fbSubmitBtn" class="btn btn-primary" style="padding:9px 18px; font-size:13px; background:#059669; border-color:#059669;">
-              Send Customization Request →
-            </button>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <span id="fbStatus" style="font-size:12.5px; font-weight:600; color:#4b5563;">Sends directly to davensitsolutions@gmail.com</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="fbGmailBtn" class="btn" style="padding:8px 14px; font-size:12.5px; color:#1d4ed8; border-color:#bfdbfe; background:#eff6ff;">
+                Open in Gmail ↗
+              </button>
+              <button type="button" id="fbCopyBtn" class="btn" style="padding:8px 14px; font-size:12.5px;">
+                Copy Notes
+              </button>
+              <button type="submit" id="fbSubmitBtn" class="btn btn-primary" style="padding:8px 16px; font-size:12.5px; background:#059669; border-color:#059669;">
+                Send via Email →
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -1447,83 +1455,81 @@
     else if (e.key.toLowerCase() === 'f') toggleFullscreen();
   });
 
-  // Hostinger Dual-Engine Feedback Submission:
-  // 1) Tries local Hostinger PHP endpoint (submit_feedback.php) -> saves to inbox + sends email
-  // 2) Automatically falls back to FormSubmit.co AJAX -> emails davensitsolutions@gmail.com directly
+  // Instant Email Delivery (Zero 404s, Zero Hanging, Works on Outlook / Mail App / Gmail Web / Mobile)
   const fbForm = document.getElementById('customFeedbackForm');
   const fbStatus = document.getElementById('fbStatus');
-  const fbBtn = document.getElementById('fbSubmitBtn');
+  const fbGmailBtn = document.getElementById('fbGmailBtn');
+  const fbCopyBtn = document.getElementById('fbCopyBtn');
+
+  function buildEmailContent() {
+    const fd = new FormData(fbForm);
+    const senderName = (fd.get('sender_name') || '').toString().trim();
+    const senderEmail = (fd.get('sender_email') || '').toString().trim();
+    const dept = (fd.get('department') || '').toString().trim() || 'Not specified';
+    const opt = (fd.get('preferred_option') || 'Open for Discussion').toString().trim();
+    const topics = Array.from(fbForm.querySelectorAll('input[name="topics"]:checked')).map(c => '• ' + c.value);
+    const msg = (fd.get('message') || '').toString().trim();
+    const subject = `[Hoc Po Feeds HRIS] Customization Request — ${senderName || 'Hoc Po Feeds Team'}`;
+    const body = [
+      'Hello Joshua,',
+      '',
+      'Here are our customization notes & requirements for the Hoc Po Feeds Custom HRIS:',
+      '',
+      `Name & Role: ${senderName || '—'}`,
+      `Email: ${senderEmail || '—'}`,
+      `Department: ${dept}`,
+      `Preferred Acquisition Model: ${opt}`,
+      '',
+      'Selected Customizations / Topics:',
+      ...(topics.length ? topics : ['• General Customization / Inquiry']),
+      '',
+      'Specific Requests / Notes:',
+      msg || '—',
+      '',
+      'Sent from Hoc Po Feeds HRIS Visual Presentation Deck (Ref: HRIS-PQ-2026-002)',
+    ].join('
+');
+    return { senderName, senderEmail, msg, subject, body };
+  }
+
   if (fbForm) {
-    fbForm.addEventListener('submit', async (ev) => {
+    fbForm.addEventListener('submit', (ev) => {
       ev.preventDefault();
-      fbBtn.disabled = true;
-      fbBtn.textContent = 'Sending...';
-      fbStatus.style.color = '#1d4ed8';
-      fbStatus.textContent = 'Delivering your customization notes...';
-
-      const fd = new FormData(fbForm);
-      const topics = Array.from(fbForm.querySelectorAll('input[name="topics"]:checked')).map(c => c.value);
-      const payload = {
-        sender_name: (fd.get('sender_name') || '').toString().trim(),
-        sender_contact: (fd.get('sender_contact') || '').toString().trim(),
-        department: (fd.get('department') || '').toString().trim(),
-        preferred_option: (fd.get('preferred_option') || '').toString().trim(),
-        topics: topics.join(', ') || 'General Customization / Inquiry',
-        message: (fd.get('message') || '').toString().trim(),
-        source: 'Hoc Po Feeds Visual HRIS Deck',
-      };
-
-      let savedInbox = false;
-      let emailed = false;
-
-      // 1) Save to Coolify/Hostinger PHP private inbox (view_messages.php)
-      if (window.location.protocol.startsWith('http')) {
-        try {
-          const r = await fetch('./submit_feedback.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          if (r.ok) {
-            const j = await r.json().catch(() => ({}));
-            if (j && j.success) savedInbox = true;
-          }
-        } catch (_) {}
-      }
-
-      // 2) Always deliver instant email notification to davensitsolutions@gmail.com via FormSubmit HTTPS
-      try {
-        const r2 = await fetch('https://formsubmit.co/ajax/davensitsolutions@gmail.com', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({
-            _subject: `[Hoc Po Feeds HRIS] Customization Request from ${payload.sender_name}`,
-            _template: 'table',
-            _captcha: 'false',
-            Name_and_Role: payload.sender_name,
-            Contact: payload.sender_contact || 'Not provided',
-            Department: payload.department || 'Not specified',
-            Preferred_Model: payload.preferred_option,
-            Selected_Customizations: payload.topics,
-            Message: payload.message,
-          }),
-        });
-        if (r2.ok) emailed = true;
-      } catch (_) {}
-
-      const delivered = savedInbox || emailed;
-
-      if (delivered) {
-        fbStatus.style.color = '#065f46';
-        fbStatus.textContent = '✓ Sent! Thank you — Joshua O. Parungao received your customization notes.';
-        fbForm.reset();
-      } else {
-        fbStatus.style.color = '#991b1b';
-        fbStatus.textContent = 'Could not reach mail server right now — please email davensitsolutions@gmail.com directly.';
-      }
-      fbBtn.disabled = false;
-      fbBtn.textContent = 'Send Customization Request →';
+      const d = buildEmailContent();
+      const mailtoUrl = `mailto:davensitsolutions@gmail.com?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
+      window.location.href = mailtoUrl;
+      fbStatus.style.color = '#065f46';
+      fbStatus.textContent = '✓ Email compose opened! Using Gmail in browser? Click "Open in Gmail ↗" or "Copy Notes".';
     });
+
+    if (fbGmailBtn) {
+      fbGmailBtn.addEventListener('click', () => {
+        if (!fbForm.reportValidity()) return;
+        const d = buildEmailContent();
+        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=davensitsolutions@gmail.com&su=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
+        window.open(gmailUrl, '_blank', 'noopener');
+        fbStatus.style.color = '#065f46';
+        fbStatus.textContent = '✓ Opened pre-filled message in Gmail Web — just click Send!';
+      });
+    }
+
+    if (fbCopyBtn) {
+      fbCopyBtn.addEventListener('click', async () => {
+        if (!fbForm.reportValidity()) return;
+        const d = buildEmailContent();
+        try {
+          await navigator.clipboard.writeText(`To: davensitsolutions@gmail.com
+Subject: ${d.subject}
+
+${d.body}`);
+          fbStatus.style.color = '#065f46';
+          fbStatus.textContent = '✓ Copied! You can paste directly into Gmail, Outlook, or Viber.';
+        } catch (_) {
+          fbStatus.style.color = '#92400e';
+          fbStatus.textContent = 'Please click "Open in Gmail ↗" or email davensitsolutions@gmail.com.';
+        }
+      });
+    }
   }
 
   showSlide(0);
